@@ -19,7 +19,7 @@ from aiohttp import (
     WSMsgType,
 )
 
-from .const import REQUEST_TIMEOUT_SECONDS
+from .const import IMAGE_UPLOAD_TIMEOUT_SECONDS, REQUEST_TIMEOUT_SECONDS
 
 
 class MonitaError(Exception):
@@ -93,6 +93,10 @@ class MonitaClient:
     @property
     def _timeout(self) -> ClientTimeout:
         return ClientTimeout(total=REQUEST_TIMEOUT_SECONDS)
+
+    @property
+    def _image_timeout(self) -> ClientTimeout:
+        return ClientTimeout(total=IMAGE_UPLOAD_TIMEOUT_SECONDS)
 
     @staticmethod
     def _headers(token: str) -> dict[str, str]:
@@ -376,7 +380,7 @@ class MonitaClient:
                 headers=self._headers(self.client_token),
                 data=form,
                 ssl=self.verify_ssl,
-                timeout=self._timeout,
+                timeout=self._image_timeout,
             ) as response:
                 if response.status == 404:
                     raise MonitaError(
@@ -420,8 +424,13 @@ class MonitaClient:
                 headers=self._headers(self.app_token),
                 data=form,
                 ssl=self.verify_ssl,
-                timeout=self._timeout,
+                timeout=self._image_timeout,
             ) as response:
+                if response.status == 404:
+                    raise MonitaError(
+                        "this server does not accept images sent with a Channel token. "
+                        "Reconfigure Monita in Home Assistant with a client token"
+                    )
                 await self._raise_for_status(response, auth_context="application token")
                 data = await self._read_json(response)
                 if not isinstance(data, dict):

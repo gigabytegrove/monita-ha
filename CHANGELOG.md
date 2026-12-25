@@ -1,3 +1,10 @@
+## 2.0.5 — 2026-12-24
+
+- Send images through the client-token route for every Channel, including the original Channel of older entries that also hold a Channel token. The staged upload used before does not exist on current Monita servers, so those notifications failed.
+- Allow 60 seconds for image uploads instead of 10, so large 4K frames can finish on slower connections.
+- Raise the image limit from 10 MiB to 25 MiB to match the Monita server.
+- Explain how to fix an entry that only has a Channel token when it is used to send an image.
+
 ## 2.0.4 — 2026-11-16
 
 - Make image URL host authorization configurable for notification-only Monita setups without native pairing.

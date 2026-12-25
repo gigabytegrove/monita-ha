@@ -366,7 +366,7 @@ For `image_url`, the integration:
 - honors the entry's TLS verification setting
 - follows HTTP redirects
 - rejects redirects to unsupported URL schemes
-- limits the image to 10 MiB
+- limits the image to 25 MiB
 - validates the response MIME type
 - validates the actual image byte signature
 - rejects HTML or login/error pages pretending to be images

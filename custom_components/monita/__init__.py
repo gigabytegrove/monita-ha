@@ -509,7 +509,9 @@ async def async_setup(hass: HomeAssistant, config: dict[str, Any]) -> bool:
 
             attachment_ids: list[int] | None = None
             if image is not None:
-                if use_client_route and not legacy_image_route:
+                # Prefer the client token even for the entry's original Channel.
+                # Current servers accept images only through this route.
+                if use_client_route:
                     channel = runtime.channel(target_channel_id)
                     features = getattr(runtime, "capabilities", {}).get(
                         "features", {}
@@ -575,6 +577,7 @@ async def async_setup(hass: HomeAssistant, config: dict[str, Any]) -> bool:
                         )
                         return
 
+                if use_client_route and not legacy_image_route:
                     # Never lose an urgent notification just because an older
                     # Monita server cannot accept images on this Channel type.
                     # The text notification is still delivered. Monita 1.1.9+

@@ -41,4 +41,6 @@ EVENT_TYPE_MESSAGE = "message"
 
 INTEGRATION_ORIGIN_EXTRA = "homeassistant::monita"
 REQUEST_TIMEOUT_SECONDS = 10
+# A 4K camera frame can take far longer to upload than a normal API request.
+IMAGE_UPLOAD_TIMEOUT_SECONDS = 60
 STREAM_RECONNECT_MAX_SECONDS = 60

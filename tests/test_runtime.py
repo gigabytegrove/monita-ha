@@ -891,3 +891,46 @@ async def test_image_url_honors_entry_tls_setting(hass):
         verify_ssl=False,
         allowed_hosts=frozenset(),
     )
+
+
+async def test_original_channel_image_prefers_client_token_route(hass):
+    """An entry with both tokens must not use the staged route missing on current servers."""
+    image = MonitaImage(
+        content=b"\xff\xd8\xff\xe0jpeg",
+        filename="front-door.jpg",
+        content_type="image/jpeg",
+    )
+    client = SimpleNamespace(
+        app_token="app-token",
+        client_token="client-token",
+        async_send_chat_image=AsyncMock(return_value={"id": 60}),
+        async_upload_image=AsyncMock(),
+        async_send=AsyncMock(),
+    )
+    runtime = _legacy_runtime(client)
+    runtime.capabilities = {"features": {"notificationImages": True, "chatImages": True}}
+    entry = _entry(runtime)
+
+    with (
+        patch.object(hass.config_entries, "async_entries", return_value=[entry]),
+        patch(
+            "custom_components.monita.async_acquire_entity_image",
+            new=AsyncMock(return_value=image),
+        ),
+    ):
+        assert await async_setup(hass, {})
+        await hass.services.async_call(
+            DOMAIN,
+            SERVICE_SEND,
+            {
+                "entry_id": ENTRY_ID,
+                "message": "Person detected",
+                "image_entity": "camera.front_door",
+            },
+            blocking=True,
+        )
+
+    client.async_send_chat_image.assert_awaited_once()
+    assert client.async_send_chat_image.await_args.kwargs["channel_id"] == 7
+    client.async_upload_image.assert_not_awaited()
+    client.async_send.assert_not_awaited()

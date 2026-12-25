@@ -13,7 +13,8 @@ from homeassistant.util import dt as dt_util
 
 from .security import validate_image_url
 
-MAX_IMAGE_BYTES = 10 * 1024 * 1024
+# Matches the per-image limit enforced by the Monita server.
+MAX_IMAGE_BYTES = 25 * 1024 * 1024
 IMAGE_DOWNLOAD_TIMEOUT_SECONDS = 20
 _READ_CHUNK_BYTES = 64 * 1024
 

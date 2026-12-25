@@ -49,7 +49,7 @@ send:
             - image
     image_url:
       name: Image URL
-      description: Download an HTTP/HTTPS JPEG, PNG, GIF, or WebP through Home Assistant (maximum 10 MiB), then upload the bytes to Monita. Mutually exclusive with Image entity.
+      description: Download an HTTP/HTTPS JPEG, PNG, GIF, or WebP through Home Assistant (maximum 25 MiB), then upload the bytes to Monita. Mutually exclusive with Image entity.
       required: false
       selector:
         text:
