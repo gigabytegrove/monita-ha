@@ -188,7 +188,7 @@ jobs:
           public final class Dummy {}
           EOF
 
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v6
         with:
           gradle-version: "8.14.2"
 
