@@ -421,3 +421,9 @@ A native pairing now subscribes only to explicitly configured outbound event nam
 ### Image URL settings without native pairing (2.0.4)
 
 The **Outgoing events and image URL security** option is available for any configured Monita instance, including notification-only setups with no native bridge. Approve the exact hostname or LAN IP serving an `image_url` attachment. `image_entity` camera notifications do not require this option. Changing the policy reloads Monita while retaining its channels, credentials and entity IDs.
+
+## Join the Gigabyte Grove Community
+
+[![Join the Gigabyte Grove Discord](https://img.shields.io/badge/Discord-Join%20Our%20Community-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.gg/6Nvbc5cjtj)
+
+Join our [official Discord community](https://discord.gg/6Nvbc5cjtj) to get faster help, connect with other users and developers, suggest features, test upcoming releases, and contribute to the development and continued support of this project.
