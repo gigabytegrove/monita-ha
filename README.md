@@ -105,7 +105,8 @@ The underlying HTTP/WebSocket API retains documented legacy compatibility contra
 For new installations, Home Assistant connects to **one Monita server** with:
 
 - the Monita server URL
-- a Monita **client token** for the account Home Assistant should use
+- a **code** from Monita: open **Connections → Connect something → Home Assistant** (the code works once and expires after 10 minutes)
+- or, on servers without codes, a Monita **client token** for the account Home Assistant should use
 - TLS verification enabled unless you deliberately use a trusted private/self-signed deployment
 
 Home Assistant uses that credential to query the server for every Channel the account can access. You then choose which Channels should be exposed to Home Assistant.
@@ -164,11 +165,12 @@ Open:
 
 Enter:
 
-- **Server URL** — for example `https://push.example.com`
-- **Client token** — a Monita client token for the account Home Assistant should use
-- **Verify TLS certificate** — keep enabled unless you deliberately use a trusted private certificate that Home Assistant cannot validate
+- **Server address** — for example `https://push.example.com`
+- **Code** — in Monita, open **Connections → Connect something → Home Assistant**
+- **Client token** — only if your server doesn't offer codes
+- **Check the server's certificate** — keep enabled unless you deliberately use a trusted private certificate that Home Assistant cannot validate
 
-To create the credential in Monita, open **Clients → Create Client**, give it a recognizable name such as **Home Assistant**, choose the desired inactivity expiration, create it, and copy the token Monita displays. Paste that token into the Home Assistant setup form.
+To create a client token by hand, open **Clients → Create Client**, give it a recognizable name such as **Home Assistant**, choose the desired inactivity expiration, create it, and copy the token Monita displays. Paste that token into the Home Assistant setup form.
 
 Home Assistant immediately queries Monita for the Channels that account can access. The next screen is **Choose Channels**, where you can select one, several, or all of them.
 

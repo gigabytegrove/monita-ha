@@ -1,3 +1,10 @@
+## Unreleased (One Monita)
+
+- Connect with the address and one-time code shown in Monita under Connections. You can paste the whole pairing link too. Client tokens still work.
+- Reconnect the same way when Monita stops accepting the saved credential.
+- Home Assistant now shows by name and version under Connections in Monita.
+- Setup text rewritten in plain language to match the other Monita apps.
+
 ## 2.0.5 — 2026-12-24
 
 - Send images through the client-token route for every Channel, including the original Channel of older entries that also hold a Channel token. The staged upload used before does not exist on current Monita servers, so those notifications failed.

@@ -10,6 +10,7 @@ SERVICE_DOMAIN = DOMAIN
 CONF_SERVER_URL = "server_url"
 CONF_APP_TOKEN = "app_token"
 CONF_CLIENT_TOKEN = "client_token"
+CONF_CODE = "code"
 CONF_CHANNEL_ID = "channel_id"
 CONF_CHANNEL_IDS = "channel_ids"
 CONF_CHANNEL_NAME = "channel_name"

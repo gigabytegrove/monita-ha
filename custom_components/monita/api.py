@@ -30,6 +30,14 @@ class MonitaAuthError(MonitaError):
     """Authentication failed."""
 
 
+class MonitaCodeError(MonitaError):
+    """The one-time code is wrong, expired, or already used."""
+
+
+class MonitaCodeUnsupportedError(MonitaError):
+    """The server predates one-time codes."""
+
+
 class MonitaConnectionError(MonitaError):
     """Connection failed."""
 
@@ -205,6 +213,58 @@ class MonitaClient:
             raise
         except (ClientConnectionError, ClientError, TimeoutError) as err:
             raise MonitaConnectionError(str(err)) from err
+
+    async def async_redeem_code(self, code: str, app_version: str = "") -> str:
+        """Exchange a one-time code from Monita for this client's own token."""
+        try:
+            async with self.session.post(
+                f"{self.server_url}/pairing/redeem",
+                json={
+                    "code": code,
+                    "name": "Home Assistant",
+                    "kind": "home-assistant",
+                    "appVersion": app_version,
+                },
+                ssl=self.verify_ssl,
+                timeout=self._timeout,
+            ) as response:
+                if response.status in (404, 405):
+                    detail = await self._error_detail(response)
+                    if "invalid_or_expired_code" in detail:
+                        raise MonitaCodeError("The code was not accepted")
+                    raise MonitaCodeUnsupportedError(
+                        "This Monita server does not support codes"
+                    )
+                await self._raise_for_status(response)
+                data = await self._read_json(response)
+        except MonitaError:
+            raise
+        except (ClientConnectionError, ClientError, TimeoutError) as err:
+            raise MonitaConnectionError(str(err)) from err
+        token = data.get("token") if isinstance(data, dict) else None
+        if not isinstance(token, str) or not token:
+            raise MonitaServerError("Monita did not return a client token")
+        self.client_token = token
+        return token
+
+    async def async_identify(self, app_version: str) -> None:
+        """Tell Monita which app this is, so Connections can name it.
+
+        Servers without this endpoint keep working, so failures are ignored.
+        """
+        if not self.client_token:
+            return
+        try:
+            async with self.session.put(
+                f"{self.server_url}/current/client",
+                headers=self._headers(self.client_token),
+                json={"kind": "home-assistant", "appVersion": app_version},
+                ssl=self.verify_ssl,
+                timeout=self._timeout,
+            ):
+                return
+        except (ClientError, TimeoutError):
+            return
 
     async def async_validate_application_token(self) -> MonitaChannel | None:
         """Validate the application token without creating a notification.

@@ -34,20 +34,22 @@ A new Home Assistant config entry represents **one Monita server**, not one Chan
 Required:
 
 - Monita server URL
-- Monita client token
+- a one-time code from Monita, or a Monita client token
 - TLS verification preference
 
 During setup, Home Assistant:
 
-1. verifies the server is reachable;
-2. validates the client token against the current-user endpoint;
+1. exchanges the code for its own client token, if you entered a code (the code is never stored);
+2. verifies the server is reachable and validates the client token against the current-user endpoint;
 3. queries `GET /application` for the Channels the account can access;
 4. displays those Channels in a multi-select list;
 5. stores only the Channel IDs you choose to expose.
 
 The same client token is then used for Channel discovery, inbound WebSocket messages, and normal Push Message publishing.
 
-To create the token in Monita, open **Clients → Create Client**, give it a recognizable name such as **Home Assistant**, choose the desired inactivity expiration, create it, and copy the token Monita displays.
+To get a code in Monita, open **Connections → Connect something → Home Assistant**. It works once and expires after 10 minutes. You can also paste the whole pairing link into the address field.
+
+On a server without codes, open **Clients → Create Client**, give it a recognizable name such as **Home Assistant**, choose the desired inactivity expiration, create it, and copy the token Monita displays.
 
 ### Channel permissions
 

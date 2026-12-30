@@ -5,16 +5,18 @@
     "step": {
       "user": {
         "title": "Connect to Monita",
-        "description": "Connect Home Assistant to one Monita server. The client token is used to discover the Channels your account can access, then you choose which Channels Home Assistant should expose.",
+        "description": "In Monita, open Connections, choose Connect something, then Home Assistant. Enter the address and code it shows.",
         "data": {
-          "server_url": "Server URL",
-          "client_token": "Client token",
-          "verify_ssl": "Verify TLS certificate"
+          "server_url": "Server address",
+          "code": "Code",
+          "client_token": "Client token (instead of a code)",
+          "verify_ssl": "Check the server's certificate"
         },
         "data_description": {
-          "server_url": "Base URL of the Monita server.",
-          "client_token": "Create a client in Monita under Clients → Create Client, then paste its token here. Home Assistant uses it for Channel discovery, inbound messages, and Push Message actions.",
-          "verify_ssl": "Disable only for a trusted private server using a self-signed or otherwise untrusted certificate."
+          "server_url": "For example https://monita.example.com. You can also paste the whole pairing link here.",
+          "code": "8 characters. It works once and expires after 10 minutes.",
+          "client_token": "Only if your server doesn't offer codes, or you made a client by hand.",
+          "verify_ssl": "Turn this off only for your own server with a self-signed certificate."
         }
       },
       "channel": {
@@ -26,16 +28,18 @@
         }
       },
       "reauth_confirm": {
-        "title": "Reauthenticate Monita",
-        "description": "The stored Monita credential is no longer accepted. Replace the credential used by this connection.",
+        "title": "Reconnect to Monita",
+        "description": "Monita no longer accepts this connection. In Monita, open Connections, choose Connect something, then Home Assistant, and enter the new code.",
         "data": {
           "app_token": "Application token",
           "client_token": "Replacement client token",
-          "remove_client_token": "Remove stored client token"
+          "remove_client_token": "Remove stored client token",
+          "code": "Code"
         },
         "data_description": {
-          "client_token": "For server connections, enter a valid Monita client token. Legacy per-Channel entries may leave this blank to keep their existing client token.",
-          "remove_client_token": "Removes inbound/two-way access and disables the inbound stream."
+          "client_token": "Instead of a code. Older entries made for a single Channel can leave this blank to keep their current token.",
+          "remove_client_token": "Removes inbound/two-way access and disables the inbound stream.",
+          "code": "8 characters. It works once and expires after 10 minutes."
         }
       },
       "reconfigure": {
@@ -54,8 +58,8 @@
         }
       },
       "channels": {
-        "title": "Choose Channels",
-        "description": "Select every Monita Channel that should be available to Home Assistant. You can change this list later from Configure → Manage Channels.",
+        "title": "Choose channels",
+        "description": "Pick the Monita channels Home Assistant can use. You can change this later under Configure, Manage Channels.",
         "data": {
           "channel_ids": "Channels"
         },
@@ -65,14 +69,17 @@
       }
     },
     "error": {
-      "cannot_connect": "Could not connect to Monita.",
-      "invalid_auth": "Monita rejected the supplied credentials.",
-      "invalid_url": "Enter a valid http:// or https:// Monita server URL.",
-      "rate_limited": "Monita rate limited the validation request. Try again shortly.",
+      "cannot_connect": "Can't reach Monita at that address. Check it and try again.",
+      "invalid_auth": "Monita didn't accept that token.",
+      "invalid_url": "Enter a full address that starts with http:// or https://.",
+      "rate_limited": "Too many tries. Wait a few minutes and try again.",
       "channel_not_accessible": "The supplied credential cannot access the currently selected Monita Channel(s).",
       "wrong_channel": "The application token belongs to a different Monita Channel.",
       "no_channels": "This Monita account cannot access any Channels.",
-      "select_channel": "Select at least one Monita Channel."
+      "select_channel": "Select at least one Monita Channel.",
+      "code_required": "Enter the code from Monita, or a client token.",
+      "invalid_code": "That code has expired or was already used. Get a new one in Monita under Connections.",
+      "code_unsupported": "This server is too old for codes. Update it, or use a client token."
     },
     "abort": {
       "already_configured": "This Monita server is already configured.",

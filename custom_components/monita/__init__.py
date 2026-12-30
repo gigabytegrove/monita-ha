@@ -22,6 +22,7 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.service import async_set_service_schema
+from homeassistant.loader import async_get_integration
 
 from .api import (
     MonitaAuthError,
@@ -720,6 +721,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: MonitaConfigEntry) -> bo
             await client.async_validate_client_token()
             channels = await client.async_get_channels()
             capabilities = await client.async_capabilities()
+            integration = await async_get_integration(hass, DOMAIN)
+            await client.async_identify(str(integration.version or ""))
     except MonitaAuthError as err:
         raise ConfigEntryAuthFailed(str(err)) from err
     except (MonitaConnectionError, MonitaRateLimitError) as err:

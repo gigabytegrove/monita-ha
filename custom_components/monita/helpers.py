@@ -19,6 +19,17 @@ def normalize_server_url(value: str) -> str:
     return url
 
 
+def split_pairing_link(value: str) -> tuple[str, str]:
+    """Split a pasted https://server/pair#CODE link into address and code.
+
+    Any other value is returned unchanged with an empty code.
+    """
+    address, separator, code = value.strip().partition("#")
+    if separator and code and address.endswith("/pair"):
+        return address.removesuffix("/pair"), code
+    return value, ""
+
+
 def fallback_unique_id(server_url: str, app_token: str) -> str:
     """Build a non-secret fallback ID when the server lacks app identity API."""
     fingerprint = sha256(app_token.encode("utf-8")).hexdigest()[:32]

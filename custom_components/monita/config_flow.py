@@ -23,11 +23,14 @@ from homeassistant.helpers.selector import (
     TextSelectorConfig,
     TextSelectorType,
 )
+from homeassistant.loader import async_get_integration
 
 from .api import (
     MonitaAuthError,
     MonitaChannel,
     MonitaClient,
+    MonitaCodeError,
+    MonitaCodeUnsupportedError,
     MonitaConnectionError,
     MonitaError,
     MonitaRateLimitError,
@@ -38,6 +41,7 @@ from .const import (
     CONF_CHANNEL_IDS,
     CONF_CHANNEL_NAME,
     CONF_CLIENT_TOKEN,
+    CONF_CODE,
     CONF_DEFAULT_PRIORITY,
     CONF_FORCE_LOCAL_REMOVE,
     CONF_HOME_ASSISTANT_URL,
@@ -55,7 +59,7 @@ from .const import (
     DEFAULT_VERIFY_SSL,
     DOMAIN,
 )
-from .helpers import normalize_server_url, server_unique_id
+from .helpers import normalize_server_url, server_unique_id, split_pairing_link
 from .native import (
     MonitaNativePairingError,
     PendingNativeWebhook,
@@ -67,6 +71,10 @@ from .native import (
 )
 from .repairs import async_delete_native_bridge_repair_issue
 from .security import DEFAULT_NATIVE_EVENTS, parse_image_hosts, parse_native_events
+
+
+class _CredentialMissing(Exception):
+    """Neither a code nor a client token was entered."""
 
 
 def _channel_selector_options(channels: list[MonitaChannel]) -> list[dict[str, str]]:
@@ -100,6 +108,9 @@ class MonitaConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         """Initialize flow state."""
         self._pending: dict[str, Any] | None = None
         self._channels: list[MonitaChannel] = []
+        # A code works once. Keep what it returned while this form is open, so
+        # fixing another field does not need a new code.
+        self._redeemed: dict[tuple[str, str], str] = {}
 
     async def _async_validate_server(
         self,
@@ -120,6 +131,28 @@ class MonitaConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         user = await client.async_validate_client_token()
         channels = await client.async_get_channels()
         return client, user, channels
+
+    async def _async_client_token(
+        self,
+        *,
+        server_url: str,
+        code: str,
+        client_token: str,
+        verify_ssl: bool,
+    ) -> str:
+        """Return the client token, redeeming the one-time code when given."""
+        if not code:
+            return client_token
+        key = (server_url, "".join(filter(str.isalnum, code)).upper())
+        if key not in self._redeemed:
+            integration = await async_get_integration(self.hass, DOMAIN)
+            client = MonitaClient(
+                async_get_clientsession(self.hass), server_url, "", verify_ssl
+            )
+            self._redeemed[key] = await client.async_redeem_code(
+                code, str(integration.version or "")
+            )
+        return self._redeemed[key]
 
     async def _async_validate_legacy(
         self,
@@ -153,11 +186,22 @@ class MonitaConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
         if user_input is not None:
             try:
-                server_url = normalize_server_url(user_input[CONF_SERVER_URL])
-                client_token = user_input[CONF_CLIENT_TOKEN].strip()
+                address, linked_code = split_pairing_link(user_input[CONF_SERVER_URL])
+                server_url = normalize_server_url(address)
+                code = user_input.get(CONF_CODE, "").strip() or linked_code
+                client_token = user_input.get(CONF_CLIENT_TOKEN, "").strip()
                 verify_ssl = user_input[CONF_VERIFY_SSL]
-                if not client_token:
-                    raise MonitaAuthError("Client token is empty")
+                # Checked before the code is used, so it is not wasted.
+                await self.async_set_unique_id(server_unique_id(server_url))
+                self._abort_if_unique_id_configured()
+                if not code and not client_token:
+                    raise _CredentialMissing
+                client_token = await self._async_client_token(
+                    server_url=server_url,
+                    code=code,
+                    client_token=client_token,
+                    verify_ssl=verify_ssl,
+                )
 
                 _, _, channels = await self._async_validate_server(
                     server_url=server_url,
@@ -166,8 +210,14 @@ class MonitaConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 )
                 if not channels:
                     errors["base"] = "no_channels"
+            except _CredentialMissing:
+                errors["base"] = "code_required"
             except ValueError:
                 errors["base"] = "invalid_url"
+            except MonitaCodeError:
+                errors[CONF_CODE] = "invalid_code"
+            except MonitaCodeUnsupportedError:
+                errors["base"] = "code_unsupported"
             except MonitaAuthError:
                 errors["base"] = "invalid_auth"
             except MonitaRateLimitError:
@@ -176,8 +226,6 @@ class MonitaConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 errors["base"] = "cannot_connect"
             else:
                 if not errors:
-                    await self.async_set_unique_id(server_unique_id(server_url))
-                    self._abort_if_unique_id_configured()
                     self._pending = {
                         CONF_SERVER_URL: server_url,
                         CONF_CLIENT_TOKEN: client_token,
@@ -191,7 +239,8 @@ class MonitaConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 vol.Required(CONF_SERVER_URL): TextSelector(
                     TextSelectorConfig(type=TextSelectorType.URL)
                 ),
-                vol.Required(CONF_CLIENT_TOKEN): TextSelector(
+                vol.Optional(CONF_CODE): TextSelector(),
+                vol.Optional(CONF_CLIENT_TOKEN): TextSelector(
                     TextSelectorConfig(type=TextSelectorType.PASSWORD)
                 ),
                 vol.Required(
@@ -199,6 +248,8 @@ class MonitaConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 ): BooleanSelector(),
             }
         )
+        if user_input is not None:
+            schema = self.add_suggested_values_to_schema(schema, user_input)
         return self.async_show_form(step_id="user", data_schema=schema, errors=errors)
 
     async def async_step_channels(
@@ -265,13 +316,28 @@ class MonitaConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
         if server_mode:
             if user_input is not None:
-                client_token = user_input[CONF_CLIENT_TOKEN].strip()
                 try:
+                    code = user_input.get(CONF_CODE, "").strip()
+                    client_token = user_input.get(CONF_CLIENT_TOKEN, "").strip()
+                    if not code and not client_token:
+                        raise _CredentialMissing
+                    client_token = await self._async_client_token(
+                        server_url=entry.data[CONF_SERVER_URL],
+                        code=code,
+                        client_token=client_token,
+                        verify_ssl=entry.data.get(CONF_VERIFY_SSL, True),
+                    )
                     _, _, channels = await self._async_validate_server(
                         server_url=entry.data[CONF_SERVER_URL],
                         client_token=client_token,
                         verify_ssl=entry.data.get(CONF_VERIFY_SSL, True),
                     )
+                except _CredentialMissing:
+                    errors["base"] = "code_required"
+                except MonitaCodeError:
+                    errors[CONF_CODE] = "invalid_code"
+                except MonitaCodeUnsupportedError:
+                    errors["base"] = "code_unsupported"
                 except MonitaAuthError:
                     errors["base"] = "invalid_auth"
                 except MonitaRateLimitError:
@@ -302,9 +368,10 @@ class MonitaConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 step_id="reauth_confirm",
                 data_schema=vol.Schema(
                     {
-                        vol.Required(CONF_CLIENT_TOKEN): TextSelector(
+                        vol.Optional(CONF_CODE): TextSelector(),
+                        vol.Optional(CONF_CLIENT_TOKEN): TextSelector(
                             TextSelectorConfig(type=TextSelectorType.PASSWORD)
-                        )
+                        ),
                     }
                 ),
                 errors=errors,
